@@ -33,13 +33,6 @@ private:
     sql::ResultSetMetaData* class_meta_res = nullptr;
 
 
-
-    int rows = 0;
-    std::vector<int> col_type_name_count; // This is a vector that stores the amount of Columns that there are in a single data base
-    // The vector above is meant to provide the max value for the index , when a research is 
-    // about to be done for a specific database . 
-    // Each Col 
-    int table_columns_amount = 0; // It is what it's name says 
     int order_columns_amount = 0; // It is what it's name says
 
 
@@ -64,6 +57,7 @@ private:
 
 
 public:
+
     std::vector<std::string> comv;
 
     DATABASE_HANDLE() {
@@ -179,17 +173,24 @@ public:
 
         std::string order_t = get_order_type(); //Get order type function simply passes what order has the user writen , so that we 
         //so that we know what type of order to execute using class_res 
-        //Either execute,executequery or executeUpdate
+       //Either execute,executequery or executeUpdate
+
+        int col_amount = class_meta_res->getColumnCount();
+        int col_index = 0;
+
         if (order_t == "SELECT") {
             if (comv[1] != "*") {
+                class_res->beforeFirst();
+
                 while (class_res->next() != false) {
                     if (class_res == nullptr) {
-                        std::cout << "class_res Empty !" << std::endl;
+                        std::cout << "The class_res Empty !" << std::endl;
                         std::cout << "Error on Line 142" << std::endl;
                     }
                     else {
-                        std::cout << col_names[0] << class_res->getInt(col_names[0]) << " ";
-                        std::cout << col_names[1] << class_res->getString(col_names[1]) << std::endl;
+                        while (col_index < col_amount) {}
+                        std::cout << col_names[col_index] << class_res->getInt(col_names[col_index]) << " ";
+                        std::cout << col_names[col_index] << class_res->getString(col_names[col_index]) << std::endl;
 
                     }
                 }
@@ -220,6 +221,9 @@ public:
                         }
                         else if (col_type_name[i] == "BLOB" || col_type_name[i] == "LONGBLOB" || col_type_name[i] == "BINARY" || col_type_name[i] == "VARBINARY") {
                             std::cout << col_names[i] << " : " << class_res->getBlob(col_names[i]) << std::endl;
+                        }
+                        else {
+                            throw ferror;
                         }
                     }
                 }
@@ -362,77 +366,96 @@ public:
     }
 
 
-    void get_column_names() {
+    void get_columns_names() {
         //Getting Columns Names To A VECTOR
 
         for (int i = 0; i < class_meta_res->getColumnCount(); i++) {
             col_names.push_back(class_meta_res->getColumnName(i + 1));
-            if (i == order_columns_amount) {
+            if (i + 1 == class_meta_res->getColumnCount()) {
                 col_names.push_back("\0"); // The names of the columns are being saved in a private variable so it can be used
                 // Globally across the class for easier usage and for safety reasons too
             }
         }
-        std::string* returnptr = &col_names[0];
-
+        std::cout << "Database Column Name Specs Received Successfully !" << std::endl;
     }
 
 
 
-    void show_column_names() {
+    void show_columns_names() {
         std::cout << "The columns are : " << col_names.size() << std::endl;
         std::cout << "\n";
         for (int i = 0; i < col_names.size(); i++) {
-            if (col_names[i] != "\0")
+            if (col_names[i] != "\0") {
                 std::cout << col_names[i] << std::endl;
+            }
         }
     }
 
     void get_columns_type_name() {
-        int j = 1;
-        for (int i = 0; i < col_names.size(); i++) {
-            col_type_name.push_back(class_meta_res->getColumnTypeName(j));
+        int index;
+        std::string Temp_String;
+
+        col_type_name.clear();
+
+        for (int i = 0; i < class_meta_res->getColumnCount(); i++) {
+
+            index = i + 1;
+
+            Temp_String = class_meta_res->getColumnTypeName(index);
+            col_type_name.push_back(Temp_String);
             std::cout << "Column Type Saved : " << col_type_name[i] << std::endl;
-            j++;
+
+            if (i < class_meta_res->getColumnCount()) {
+                std::cout << "Data Type Name Received : " << col_type_name[i] << std::endl;
+            }
         }
-
+        std::cout << "Database Column Data Type Specs Received Successfully !" << std::endl;
     }
 
-
-    int order_col_amount() {
-
-    }
 
     //Finding Referring Columns Within The Order
-    std::string* Order_Cols_Names() {
+    //--------Currently It is not used-----------//
+    int order_col_names() {
 
 
 
         std::stringstream ssorder(order);
         std::string com;
-        std::vector<std::string> returnstring;
-
-
+        int returnvalue = 0;
 
         bool terminal_char = false;
         bool extract_sent = NULL;
         int i = 0;
 
-        while (ssorder >> com) {
-            if (com != ";") {
+
+        if (order.ends_with(";")) {
+            while (ssorder >> com) {
+
                 comv.push_back(com);
+            }
+            std::cout << "Order Extraction Completed !" << std::endl;
+
+
+
+        }
+        else {
+
+            if (special_order_type != nullptr) {
+                for (std::string& word : comv) {
+                    for (char& c : word) {
+                        c = std::toupper(static_cast<unsigned char>(c));
+                    }
+                }
             }
             else {
-                std::cout << "Order Finished." << std::endl;
-                terminal_char = true;
-                comv.push_back(com);
-            }
-            if (!terminal_char) {
-                std::cout << "There is not END OF LINE character ';' .\nIncorrect input !" << std::endl;
-                returnstring.push_back(nullptr);
-
+                if (comv[0] != "END" || comv[0] != "CONTINUE") {
+                    std::cout << "The Sentence Has Not The Terminal Character ! " << std::endl;
+                    return 2;
+                }
             }
         }
 
+        //Converting the order from lower case to Caps
         if (special_order_type != nullptr) {
             for (std::string& word : comv) {
                 for (char& c : word) {
@@ -440,37 +463,100 @@ public:
                 }
             }
         }
+        std::cout << "Order Successfully Transformed To Upper Case." << std::endl;
 
 
+        //Showing to the User the Order that he just Typed
         if (order_type != "ERROR" && special_order_type != nullptr) {
 
-            std::cout << "\nOrder :\n";
+            std::cout << "\nOrder : ";
 
             //Order Shown To The User
             for (int i = 0; i < comv.size(); i++) {
-                std::cout << comv[0] << " ";
+                std::cout << comv[i] << " ";
 
             }
-
+            std::cout << std::endl;
         }
         else {
-            std::cout << "WRONG ORDER ! " << std::endl;
+            std::cout << "SOMETHING WENT WRONG  ! " << std::endl;
+            return 1;
         }
 
-        std::string* ptr = nullptr;
-        if (returnstring[0] != " ") {
-            ptr = &returnstring[0];
-            std::cout << "The Address The First Value is Saved is : " << ptr << std::endl;
 
+        if (comv[1] != "*") {
+            if (get_order_type() == "SELECT") {
+                int j = 0;
+                for (int i = 0; i < class_meta_res->getColumnCount(); i++) {
+                    if (comv[j] == col_names[i]) {
+
+                    }
+                }
+            }
+            else if (get_order_type() == "INSERT") {
+                int j = 0;
+                for (int i = 0; i < class_meta_res->getColumnCount(); i++) {
+                    if (comv[j] == col_names[i]) {
+
+                    }
+                }
+            }
+            else if (get_order_type() == "UPDATE") {
+                int j = 0;
+                for (int i = 0; i < class_meta_res->getColumnCount(); i++) {
+                    if (comv[j] == col_names[i]) {
+
+                    }
+                }
+            }
+            else if (get_order_type() == "DELETE") {
+                int j = 0;
+                for (int i = 0; i < class_meta_res->getColumnCount(); i++) {
+                    if (comv[j] == col_names[i]) {
+
+                    }
+
+                }
+            }
+            else if (get_order_type() == "CREATE") {
+                int j = 0;
+                for (int i = 0; i < class_meta_res->getColumnCount(); i++) {
+                    if (comv[j] == col_names[i]) {
+
+                    }
+
+                }
+            }
+            else if (get_order_type() == "DROP") {
+                int j = 0;
+                for (int i = 0; i < class_meta_res->getColumnCount(); i++) {
+                    if (comv[j] == col_names[i]) {
+
+                    }
+
+                }
+            }
+            else if (get_order_type() == "SHOW") {
+                int j = 0;
+                for (int i = 0; i < class_meta_res->getColumnCount(); i++) {
+                    if (comv[j] == col_names[i]) {
+
+                    }
+
+                }
+            }
+            else if (get_order_type() == "DESCRIBE" || get_order_type() == "EXPLAIN") {
+                int j = 0;
+                for (int i = 0; i < class_meta_res->getColumnCount(); i++) {
+                    if (comv[j] == col_names[i]) {
+
+                    }
+
+                }
+            }
         }
-        else {
-            std::cout << "Error on line 145" << std::endl;
-        }
 
-        return ptr;
-
-
-
+        return 0;
     }
 
 
@@ -501,7 +587,7 @@ public:
 
         for (int i = 1; i < comv.size(); i++) {
             if (col_names[i - 1] != "\0") {
-                if (comv[i - 1] == col_names[i]) {
+                if (comv[i - 1] == col_names[i - 1]) {
                     std::cout << "Character Matched !" << std::endl;
                 }
                 else if (i != comv.size() - 1) {
@@ -672,11 +758,21 @@ int main() {
                 std::getline(std::cin, obj_sqlorder);
             }
 
+            int order_col_name_output;
+
             object1.set_order(obj_sqlorder);
+            order_col_name_output = object1.order_col_names();
+            while (order_col_name_output != 0) {
+
+                std::cout << "Try Typing The Order Again : ";
+                std::getline(std::cin, obj_sqlorder);
+                object1.set_order(obj_sqlorder);
+
+                order_col_name_output = object1.order_col_names();//Checking again the order if there is the Appropriate Syntax
+            }
             object1.Order_Type();
             object1.order_col_name_check();
-            object1.get_column_names();
-            object1.get_columns_type_name();
+
             //object1.
 
             std::string order_type = object1.get_order_type();
@@ -686,6 +782,8 @@ int main() {
 
                 std::cout << object1.result_creation() << std::endl;
                 std::cout << object1.metadata_creation() << std::endl;
+                object1.get_columns_names();
+                object1.get_columns_type_name();
 
                 object1.result_extraction(); // Data reveal , order output.
             }
